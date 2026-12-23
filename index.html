@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เปิดซองแลกของขวัญ</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: linear-gradient(145deg, #b71c1c 0%, #5d0000 100%);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      background: #fff;
+      color: #222;
+      border-radius: 22px;
+      padding: 32px 24px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    h1 { font-size: 24px; margin: 0 0 8px; color: #b71c1c; }
+    .sub { font-size: 14px; color: #666; margin: 0 0 20px; }
+    .target-box {
+      background: #fff8e1;
+      border: 2px dashed #f57c00;
+      border-radius: 14px;
+      padding: 22px 16px;
+      margin: 18px 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: #e65100;
+      display: none;
+      word-break: break-word;
+    }
+    button {
+      background: #1b5e20;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:disabled { background: #bdbdbd; cursor: not-allowed; }
+    .status { font-size: 13px; color: #555; margin-top: 14px; line-height: 1.5; }
+    .uid { font-size: 11px; color: #999; margin-top: 8px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎁 เปิดซองแลกของขวัญ</h1>
+    <p id="greeting" class="sub">กำลังเชื่อมต่อกับ LINE...</p>
+
+    <div id="resultBox" class="target-box"></div>
+
+    <button id="revealBtn" disabled onclick="revealGift()">เปิดซองดูชื่อผู้โชคดี</button>
+    <p id="statusMsg" class="status"></p>
+    <p id="uidInfo" class="uid"></p>
+  </div>
+
+  <script>
+    const LIFF_ID = 'ใส่_LIFF_ID_ของคุณที่นี่';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzfFKqJmPftL6MMArzx2nLM7f6KaFuzOVpWI81MMgobakqYUUopvnTpal3_W8CPsJZlpg/exec';
+
+    let currentUserId = '';
+
+    async function init() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        const profile = await liff.getProfile();
+        currentUserId = profile.userId;
+
+        document.getElementById('greeting').textContent = `สวัสดีคุณ ${profile.displayName}`;
+        document.getElementById('uidInfo').textContent = `User ID: ${currentUserId}`;
+        document.getElementById('revealBtn').disabled = false;
+      } catch (err) {
+        document.getElementById('statusMsg').textContent = 'เชื่อมต่อ LIFF ไม่สำเร็จ: ' + err.message;
+      }
+    }
+
+    async function revealGift() {
+      const btn = document.getElementById('revealBtn');
+      const statusMsg = document.getElementById('statusMsg');
+      const resultBox = document.getElementById('resultBox');
+
+      btn.disabled = true;
+      btn.textContent = 'กำลังเปิดซอง...';
+      statusMsg.textContent = '';
+
+      try {
+        const url = `${SCRIPT_URL}?userId=${encodeURIComponent(currentUserId)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === 'ok') {
+          resultBox.style.display = 'block';
+          resultBox.textContent = `🎉 ${data.targetName}`;
+          btn.style.display = 'none';
+          statusMsg.textContent = 'ระบบบันทึกเวลาเปิดซองแล้ว กดปิดหน้าต่างแล้วเปิดใหม่ก็ยังเห็นชื่อเดิมครับ';
+        } else {
+          statusMsg.textContent = data.message || 'ไม่พบข้อมูลในระบบ';
+          btn.disabled = false;
+          btn.textContent = 'ลองใหม่อีกครั้ง';
+        }
+      } catch (err) {
+        statusMsg.textContent = 'เรียกข้อมูลจาก Apps Script ไม่สำเร็จ: ' + err.message;
+        btn.disabled = false;
+        btn.textContent = 'ลองใหม่อีกครั้ง';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
